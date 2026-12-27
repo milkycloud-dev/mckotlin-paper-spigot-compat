@@ -1,12 +1,13 @@
-name: Release
+name: Build Check
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -20,23 +21,3 @@ jobs:
           mkdir -p /tmp/stub && cd /tmp/stub && echo "name: stub" > paper-plugin.yml && zip -q stub.jar paper-plugin.yml && cd -
           python3 patch_mckotlin.py /tmp/stub/stub.jar -o /tmp/stub/out.jar
           unzip -l /tmp/stub/out.jar | grep -q " plugin.yml$"
-
-      - name: Package the patch kit
-        run: |
-          name="mckotlin-bukkit-patch-${GITHUB_REF_NAME#v}"
-          mkdir "$name" && cp patch_mckotlin.py plugin.yml README.md LICENSE CHANGELOG.md "$name"/
-          zip -qr "$name.zip" "$name"
-
-      - name: Release notes
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          ver="${GITHUB_REF_NAME#v}"
-          awk -v v="$ver" '/^## / {p = ($2 == v); next} p' CHANGELOG.md > notes.md
-          test -s notes.md || echo "Release $GITHUB_REF_NAME" > notes.md
-
-      - uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/v')
-        with:
-          name: MCKotlin Paper Spigot Compat ${{ github.ref_name }}
-          body_path: notes.md
-          files: mckotlin-bukkit-patch-*.zip
